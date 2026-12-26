@@ -62,5 +62,13 @@ foreach (var provider in AiProvider.All)
         Check("requête " + provider.Id, body.RootElement.GetProperty("model").GetString() == provider.DefaultModel &&
               body.RootElement.GetProperty("tools").GetArrayLength() == 1);
 
+var table = new ReportTable("Métré œuvre (essai)", "Désignation", "Quantité", "PU", "Montant") { QuantityColumn = 1, PriceColumn = 2, TotalColumn = 3 };
+for (var i = 0; i < 40; i++) table.Add(new long[] { i }, "Béton <B25> & acier " + i, 2.5, 0.0, 0.0);
+using (var file = System.IO.File.Create(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "mp.xlsx"))) XlsxWriter.Write(file, table);
+using (var file = System.IO.File.Create(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "mp.pdf"))) PdfTableWriter.Write(file, table);
+Check("ligne mal formée refusée", Throws(() => table.Add(null, "x")));
+Check("intersection", Geometry2D.Intersect(0, 0, 4, 0, 2, -1, 2, 1)[0] == 2);
+Check("parallèles", Geometry2D.Intersect(0, 0, 4, 0, 0, 1, 4, 1) == null);
+
 Console.WriteLine(failed == 0 ? "Tous les tests réussissent." : failed + " échec(s).");
 return failed == 0 ? 0 : 1;
