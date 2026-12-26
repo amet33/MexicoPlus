@@ -56,23 +56,27 @@ namespace MexicoPlus.Revit.Commands
             var points = Structure.Intersections(doc);
             var levelNames = Structure.Choices(levels.Select(l => l.Name));
             FamilySymbol symbol = null; Level bottom = null, top = null;
+            var free = points.ToList();
             var ok = Ask.Form(app, "Poteaux aux intersections d'axes", v =>
             {
                 symbol = Structure.Pick(symbols, v[0]);
                 bottom = levels.FirstOrDefault(l => l.Name == v[1]);
                 top = levels.FirstOrDefault(l => l.Name == v[2]);
                 if (bottom == null || top == null || top.Elevation <= bottom.Elevation) throw new ArgumentException("Le niveau haut doit être au-dessus du niveau bas.");
-                if (points.Count == 0) throw new ArgumentException("Aucune intersection d'axes droits.");
-                return points.Select(p => "Poteau à l'intersection " + p.Name);
+                var used = Q.Of(doc, BuiltInCategory.OST_StructuralColumns).Where(c => Q.Level(c) == bottom.Name)
+                    .Select(c => c.Location).OfType<LocationPoint>().Select(l => l.Point).ToList();
+                free = points.Where(p => !used.Any(u => Math.Abs(u.X - p.Point.X) < 0.1 && Math.Abs(u.Y - p.Point.Y) < 0.1)).ToList();
+                if (free.Count == 0) throw new ArgumentException("Aucune intersection d'axes droits sans poteau.");
+                return free.Select(p => "Poteau à l'intersection " + p.Name);
             }, ("Type de poteau", Structure.Choices(symbols.Select(Structure.Label))), ("Niveau bas", levelNames), ("Niveau haut", levelNames));
             if (ok == null) return Result.Cancelled;
 
             InTransaction(doc, "poteaux en série", () =>
             {
                 if (!symbol.IsActive) symbol.Activate();
-                foreach (var p in points)
+                foreach (var p in free)
                 {
-                    var column = doc.Create.NewFamilyInstance(new XYZ(p.Point.X, p.Point.Y, bottom.Elevation), symbol, bottom, StructuralType.Column);
+                    var column = doc.Create.NewFamilyInstance(new XYZ(p.Point.X, p.Point.Y, bottom.ProjectElevation), symbol, bottom, StructuralType.Column);
                     column.get_Parameter(BuiltInParameter.FAMILY_TOP_LEVEL_PARAM)?.Set(top.Id);
                     column.get_Parameter(BuiltInParameter.FAMILY_TOP_LEVEL_OFFSET_PARAM)?.Set(0.0);
                     column.get_Parameter(BuiltInParameter.FAMILY_BASE_LEVEL_OFFSET_PARAM)?.Set(0.0);
@@ -99,20 +103,27 @@ namespace MexicoPlus.Revit.Commands
                         segments.Add((line[i - 1].Point, line[i].Point, line[i - 1].Name + " à " + line[i].Name));
             }
             FamilySymbol symbol = null; Level level = null;
+            var free = segments.ToList();
             var ok = Ask.Form(app, "Poutres le long des axes", v =>
             {
                 symbol = Structure.Pick(symbols, v[0]);
                 level = levels.FirstOrDefault(l => l.Name == v[1]);
                 if (level == null || segments.Count == 0) throw new ArgumentException("Il faut un niveau et au moins deux intersections sur un axe.");
-                return segments.Select(s => "Poutre " + s.Name);
+                var beams = Q.Of(doc, BuiltInCategory.OST_StructuralFraming).Where(b => Q.Level(b) == level.Name)
+                    .Select(b => b.Location).OfType<LocationCurve>().Where(c => c.Curve.IsBound)
+                    .Select(c => (A: c.Curve.GetEndPoint(0), B: c.Curve.GetEndPoint(1))).ToList();
+                bool Near(XYZ a, XYZ b) => Math.Abs(a.X - b.X) < 0.5 && Math.Abs(a.Y - b.Y) < 0.5;
+                free = segments.Where(s => !beams.Any(b => Near(b.A, s.A) && Near(b.B, s.B) || Near(b.A, s.B) && Near(b.B, s.A))).ToList();
+                if (free.Count == 0) throw new ArgumentException("Toutes les travées ont déjà une poutre sur ce niveau.");
+                return free.Select(s => "Poutre " + s.Name);
             }, ("Type de poutre", Structure.Choices(symbols.Select(Structure.Label))), ("Niveau", Structure.Choices(levels.Select(l => l.Name))));
             if (ok == null) return Result.Cancelled;
 
             InTransaction(doc, "poutres en série", () =>
             {
                 if (!symbol.IsActive) symbol.Activate();
-                foreach (var s in segments)
-                    doc.Create.NewFamilyInstance(Line.CreateBound(new XYZ(s.A.X, s.A.Y, level.Elevation), new XYZ(s.B.X, s.B.Y, level.Elevation)),
+                foreach (var s in free)
+                    doc.Create.NewFamilyInstance(Line.CreateBound(new XYZ(s.A.X, s.A.Y, level.ProjectElevation), new XYZ(s.B.X, s.B.Y, level.ProjectElevation)),
                         symbol, level, StructuralType.Beam);
             });
             return Result.Succeeded;
@@ -147,7 +158,7 @@ namespace MexicoPlus.Revit.Commands
             {
                 if (!symbol.IsActive) symbol.Activate();
                 foreach (var p in targets)
-                    doc.Create.NewFamilyInstance(new XYZ(p.X, p.Y, level.Elevation), symbol, level, StructuralType.Footing);
+                    doc.Create.NewFamilyInstance(new XYZ(p.X, p.Y, level.ProjectElevation), symbol, level, StructuralType.Footing);
             });
             return Result.Succeeded;
         }

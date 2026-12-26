@@ -1,7 +1,7 @@
 # Historique
 
 ## 0.5.0
-- 52 outils : nomenclatures, métrés, DQE, structure en série, feuilles, PDF/DWG par lots, contrôles, collisions, modification en masse.
+- 50 boutons : nomenclatures, métrés, DQE, structure en série, feuilles, PDF/DWG par lots, contrôles, collisions, modification en masse.
 - Tableaux interactifs avec export Excel et PDF.
 
 ## 0.4.0

@@ -21,7 +21,8 @@ namespace MexicoPlus.Revit.Commands
         public static List<View> Unplaced(Document doc)
         {
             var placed = new HashSet<long>(Q.All<Viewport>(doc).Select(v => v.ViewId.Value));
-            return Model(doc).Where(v => !placed.Contains(v.Id.Value)).ToList();
+            return Model(doc).Where(v => !placed.Contains(v.Id.Value) &&
+                v.GetDependentViewIds().All(d => !placed.Contains(d.Value))).ToList();
         }
 
         public static List<ViewSheet> Sheets(Document doc, string filter) =>
@@ -145,7 +146,11 @@ namespace MexicoPlus.Revit.Commands
             var ids = plan.Select(x => x.Id).ToList();
             InTransaction(doc, "suppression de vues", () =>
             {
+                var placed = Q.All<Viewport>(doc).Select(x => x.ViewId).ToList();
                 foreach (var id in ids) if (doc.GetElement(id) != null) doc.Delete(id);
+                // Revit supprime aussi les vues rattachées : tout annuler si une vue placée disparaît.
+                if (placed.Any(id => doc.GetElement(id) == null))
+                    throw new InvalidOperationException("Une vue placée sur feuille dépend des vues choisies.");
             });
             return Result.Succeeded;
         }

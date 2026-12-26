@@ -32,7 +32,7 @@ namespace MexicoPlus.Revit.UI
                 var numeric = report.Rows.Count > 0 && report.Rows.All(r => r[c] is double || r[c] is int || r[c] is long);
                 _data.Columns.Add("c" + c, numeric ? typeof(double) : typeof(string));
                 var binding = new Binding("c" + c);
-                if (numeric) { binding.StringFormat = "0.###"; binding.UpdateSourceTrigger = UpdateSourceTrigger.LostFocus; }
+                if (numeric) { binding.StringFormat = "0.###"; binding.ConverterCulture = System.Globalization.CultureInfo.GetCultureInfo("fr-FR"); binding.UpdateSourceTrigger = UpdateSourceTrigger.LostFocus; }
                 Data.Columns.Add(new DataGridTextColumn { Header = report.Columns[c], Binding = binding, IsReadOnly = c != report.PriceColumn });
             }
             _data.Columns.Add("index", typeof(int));

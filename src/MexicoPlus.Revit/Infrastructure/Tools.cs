@@ -32,7 +32,8 @@ namespace MexicoPlus.Revit.Infrastructure
             if (window.Action == TableAction.Select)
             {
                 ui.Selection.SetElementIds(ids);
-                ui.ShowElements(ids);
+                var shown = ids.Where(i => !(doc.GetElement(i) is View)).ToList();
+                if (shown.Count > 0) ui.ShowElements(shown);
             }
             else
             {

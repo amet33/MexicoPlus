@@ -29,9 +29,9 @@ namespace MexicoPlus.Revit.UI
                 Fields.Children.Add(new TextBlock { Text = field.Key, Margin = new Thickness(0, 6, 0, 2), TextWrapping = TextWrapping.Wrap });
                 if (field.Value.Contains('|'))
                 {
-                    var list = new ComboBox { ItemsSource = field.Value.Split('|'), SelectedIndex = 0, Padding = new Thickness(4) };
+                    var list = new ComboBox { ItemsSource = field.Value.Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries), SelectedIndex = 0, Padding = new Thickness(4) };
                     list.SelectionChanged += (s, e) => Invalidate();
-                    _values.Add(() => (string)list.SelectedItem);
+                    _values.Add(() => (string)list.SelectedItem ?? "");
                     Fields.Children.Add(list);
                     continue;
                 }
@@ -61,8 +61,10 @@ namespace MexicoPlus.Revit.UI
                 PreviewList.ItemsSource = _preview(Values).ToList();
                 ApplyButton.IsEnabled = PreviewList.Items.Count > 0;
             }
-            catch (ArgumentException ex)
+            catch (Exception ex)
             {
+                // Aucune exception ne doit remonter jusqu'à Revit depuis la fenêtre.
+                Infrastructure.Log.Write("Prévisualisation : " + ex);
                 ApplyButton.IsEnabled = false;
                 MessageBox.Show(this, ex.Message, "Saisie à corriger", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
