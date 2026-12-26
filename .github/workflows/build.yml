@@ -1,0 +1,23 @@
+name: Setup.exe
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet run --project tests/MexicoPlus.Core.Tests -c R27
+      - run: choco install nsis -y --no-progress
+      - run: ./installer/build-setup.ps1
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MexicoPlus_BIM_Tools_Setup
+          path: dist/MexicoPlus_BIM_Tools_Setup.exe
+          if-no-files-found: error

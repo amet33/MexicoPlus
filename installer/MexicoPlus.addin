@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>MEXICO PLUS BIM TOOLS</Name>
+    <Assembly>MexicoPlus\MexicoPlus.Revit.dll</Assembly>
+    <FullClassName>MexicoPlus.Revit.App</FullClassName>
+    <AddInId>8F3B6E52-1C4A-4D7B-9E21-6A5D0C2F7B14</AddInId>
+    <VendorId>MXPL</VendorId>
+    <VendorDescription>Mexico Plus, Dakar</VendorDescription>
+  </AddIn>
+</RevitAddIns>

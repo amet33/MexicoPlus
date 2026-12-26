@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework Condition="'$(Configuration)'=='R27'">net10.0-windows</TargetFramework>
+    <RevitYear>2025</RevitYear>
+    <RevitYear Condition="'$(Configuration)'=='R27'">2027</RevitYear>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../MexicoPlus.Core/MexicoPlus.Core.csproj" />
+    <!-- Assemblages de référence de l'API Revit (compilation seule, jamais redistribués). -->
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="$(RevitYear).0.*" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" Version="$(RevitYear).0.*" ExcludeAssets="runtime" PrivateAssets="all" />
+    <None Include="../../assets/logo/*.png;../../assets/icons/*.png" Link="Resources/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
